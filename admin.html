@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Calendrier Ramadan 2026</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #050915;
+      color: #f5dca8;
+      padding: 20px;
+      margin: 0;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .card {
+      max-width: 700px;
+      margin: 20px auto;
+      background: #101828;
+      border-radius: 12px;
+      border: 1px solid #f5dca8;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+    }
+
+    input[type="date"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #f5dca8;
+      background: #050915;
+      color: #f5dca8;
+      box-sizing: border-box;
+      font-size: 0.9rem;
+    }
+
+    textarea {
+      min-height: 200px;
+      font-family: monospace;
+      white-space: pre;
+    }
+
+    button {
+      margin-top: 12px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn-primary {
+      background: #f5dca8;
+      color: #101828;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid #f5dca8;
+      color: #f5dca8;
+      margin-left: 8px;
+    }
+
+    .small {
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Admin – Calendrier Ramadan 2026</h1>
+  <p class="small">
+    Cette page te permet de configurer ton calendrier : date de début, mode, mot de passe, versets et invocations.
+  </p>
+
+  <div class="card">
+    <h2>Configuration générale</h2>
+
+    <label for="startDate">Date de début du Ramadan</label>
+    <input type="date" id="startDate" />
+
+    <label for="mode">Mode de fonctionnement</label>
+    <select id="mode">
+      <option value="real">Mode réel (un jour après l’autre)</option>
+      <option value="test">Mode test (tout ouvert)</option>
+    </select>
+
+    <label for="password">Mot de passe (pour accéder au calendrier)</label>
+    <input type="text" id="password" placeholder="Mot de passe pour ta femme" />
+
+    <p class="small">
+      Garde ce mot de passe secret et donne-le à ta femme au début du Ramadan.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Versets (30 lignes)</h2>
+    <p class="small">
+      Mets un verset par ligne. Il doit y avoir 30 lignes pour 30 jours.
+    </p>
+    <textarea id="versesArea"></textarea>
+    <div class="status" id="versesStatus"></div>
+    <button class="btn-secondary" id="resetVerses">Versets par défaut</button>
+  </div>
+
+  <div class="card">
+    <h2>Invocations (30 lignes)</h2>
+    <p class="small">
+      Mets une invocation (dou‘a) par ligne, dans le même ordre que les jours.
+    </p>
+    <textarea id="duasArea"></textarea>
+    <div class="status" id="duasStatus"></div>
+    <button class="btn-secondary" id="resetDuas">Invocations par défaut</button>
+  </div>
+
+  <div class="card">
+    <h2>Actions</h2>
+    <button class="btn-primary" id="saveBtn">Sauvegarder la configuration</button>
+    <button class="btn-secondary" id="clearOrderBtn">Regénérer l’ordre des cases</button>
+    <button class="btn-secondary" id="clearOpenedBtn">Réinitialiser les jours ouverts</button>
+    <p class="status" id="saveStatus"></p>
+  </div>
+
+  <script>
+    const DEFAULT_VERSES = [
+      "Ô vous qui avez cru ! On vous a prescrit le jeûne afin que vous atteigniez la piété. (2:183)",
+      "Le Coran fut descendu durant la nuit d’Al-Qadr. (97:1)",
+      "Le mois de Ramadan au cours duquel le Coran a été révélé comme guide pour les gens. (2:185)",
+      "Invoquez-Moi, Je vous répondrai. (40:60)",
+      "Allah est avec les endurants. (2:153)",
+      "Et faites du bien. Allah aime les bienfaisants. (2:195)",
+      "Rivalisez donc dans les bonnes œuvres. (2:148)",
+      "Et quiconque place sa confiance en Allah, Il lui suffit. (65:3)",
+      "En vérité, c’est dans le rappel d’Allah que les cœurs trouvent la tranquillité. (13:28)",
+      "Votre Seigneur est le Détenteur du pardon et de la miséricorde. (6:147)",
+      "Ma miséricorde embrasse toute chose. (7:156)",
+      "Allah n’impose à aucune âme une charge supérieure à ce qu’elle peut supporter. (2:286)",
+      "Et quand Mes serviteurs t’interrogent sur Moi… Je suis tout proche. (2:186)",
+      "Quiconque fait le bien fût-ce du poids d’un atome le verra. (99:7)",
+      "Par l’aube ! Et par les dix nuits… (89:1–2)",
+      "Nous l’avons certes fait descendre pendant une nuit bénie. (44:3)",
+      "Patiente d’une belle patience. (70:5)",
+      "Allah aime ceux qui se repentent. (2:222)",
+      "Et recherchez l’aide dans la patience et la prière. (2:45)",
+      "Et quiconque fait le bien… Allah est Reconnaissant et Savant. (4:147)",
+      "Celui qui purifie son âme aura certes réussi. (91:9)",
+      "Et repentez-vous tous devant Allah, ô croyants, afin que vous réussissiez. (24:31)",
+      "Et quiconque craint Allah, Il lui facilite ses affaires. (65:4)",
+      "Comptez sur Allah, et Allah vous suffira. (33:3)",
+      "Ô toi, âme apaisée… retourne vers ton Seigneur satisfaite et agréée. (89:27–28)",
+      "Allah veut pour vous la facilité, Il ne veut pas la difficulté pour vous. (2:185)",
+      "Celui qui fait un bien, Nous lui en donnerons davantage. (42:23)",
+      "Et rappelle ! car le rappel profite aux croyants. (51:55)",
+      "Certes, avec la difficulté est une facilité. (94:6)",
+      "Et place ta confiance en Allah. (3:159)"
+    ];
+
+    const DEFAULT_DUAS = [
+      "Ô Allah, accepte notre jeûne et nos prières.",
+      "Ô Allah, fais-nous goûter à la douceur de la foi en ce mois béni.",
+      "Ô Allah, éloigne-nous du péché et rapproche-nous de Ta miséricorde.",
+      "Seigneur, pardonne-nous, à nos parents et à toute la communauté.",
+      "Ô Allah, facilite-nous le jeûne et l’adoration en ce Ramadan.",
+      "Ô Allah, illumine nos cœurs par le Coran.",
+      "Ô Allah, accorde-nous une intention sincère et des actions acceptées.",
+      "Seigneur, accorde-nous la patience et la reconnaissance.",
+      "Ô Allah, apaise nos cœurs par Ton rappel.",
+      "Seigneur, fais de ce Ramadan un tournant dans notre vie.",
+      "Ô Allah, couvre-nous de Ta miséricorde en ce mois béni.",
+      "Ô Allah, ne nous laisse pas repartir de ce mois sans être pardonnés.",
+      "Seigneur, rapproche-nous de ceux qui Te sont proches.",
+      "Ô Allah, éloigne-nous de l’ostentation et de l’orgueil.",
+      "Seigneur, accepte chacune de nos invocations, même celles que nous oublions.",
+      "Ô Allah, accorde-nous la nuit du destin et fais-nous en profiter.",
+      "Seigneur, donne-nous une langue dans Ton rappel et un cœur humble.",
+      "Ô Allah, purifie nos cœurs de la rancune et de la haine.",
+      "Seigneur, aide-nous à multiplier les bonnes œuvres en ce mois.",
+      "Ô Allah, rends le Coran notre compagnon dans cette vie et dans la tombe.",
+      "Seigneur, accorde-nous une fin de vie sur la foi et la sincérité.",
+      "Ô Allah, protège notre foyer et mets-y la baraka.",
+      "Seigneur, exauce les invocations de ceux qui sont éprouvés.",
+      "Ô Allah, fais de nous des gens du Coran.",
+      "Seigneur, accorde-nous un Ramadan meilleur que tous les précédents.",
+      "Ô Allah, pardonne nos manquements dans ce mois béni.",
+      "Seigneur, agrée nos prières, nos invocations et nos œuvres.",
+      "Ô Allah, enseigne-nous ce qui nous est utile et rends-le profitable.",
+      "Seigneur, ouvre pour nous les portes de Ta miséricorde.",
+      "Ô Allah, fais que ce Ramadan laisse une trace de lumière dans notre vie."
+    ];
+
+    const DEFAULT_CONFIG = {
+      startDate: "2026-02-18",
+      mode: "test",
+      password: "ramadan2026"
+    };
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem("ramadanConfig");
+        if (!raw) return { ...DEFAULT_CONFIG };
+        const parsed = JSON.parse(raw);
+        return {
+          startDate: parsed.startDate || DEFAULT_CONFIG.startDate,
+          mode: parsed.mode === "real" ? "real" : (parsed.mode === "test" ? "test" : DEFAULT_CONFIG.mode),
+          password: parsed.password || DEFAULT_CONFIG.password
+        };
+      } catch (e) {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function loadSurprises() {
+      try {
+        const raw = localStorage.getItem("surprises");
+        if (!raw) return [...DEFAULT_VERSES];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 30) return parsed;
+        return [...DEFAULT_VERSES];
+      } catch (e) {
+        return [...DEFAULT_VERSES];
+      }
+    }
+
+    function loadDuas() {
+      try {
+        const raw = localStorage.getItem("duas");
+        if (!raw) return [...DEFAULT_DUAS];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 30) return parsed;
+        return [...DEFAULT_DUAS];
+      } catch (e) {
+        return [...DEFAULT_DUAS];
+      }
+    }
+
+    function saveConfig(config) {
+      localStorage.setItem("ramadanConfig", JSON.stringify(config));
+    }
+
+    function saveSurprises(arr) {
+      localStorage.setItem("surprises", JSON.stringify(arr));
+    }
+
+    function saveDuas(arr) {
+      localStorage.setItem("duas", JSON.stringify(arr));
+    }
+
+    function regenerateDayOrder() {
+      const arr = [];
+      for (let i = 1; i <= 30; i++) arr.push(i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      localStorage.setItem("dayOrder", JSON.stringify(arr));
+    }
+
+    function clearOpenedDays() {
+      localStorage.removeItem("openedDays");
+    }
+
+    const startDateInput = document.getElementById("startDate");
+    const modeSelect = document.getElementById("mode");
+    const passwordInput = document.getElementById("password");
+    const versesArea = document.getElementById("versesArea");
+    const versesStatus = document.getElementById("versesStatus");
+    const duasArea = document.getElementById("duasArea");
+    const duasStatus = document.getElementById("duasStatus");
+    const saveBtn = document.getElementById("saveBtn");
+    const saveStatus = document.getElementById("saveStatus");
+    const resetVersesBtn = document.getElementById("resetVerses");
+    const resetDuasBtn = document.getElementById("resetDuas");
+    const clearOrderBtn = document.getElementById("clearOrderBtn");
+    const clearOpenedBtn = document.getElementById("clearOpenedBtn");
+
+    function init() {
+      const cfg = loadConfig();
+      const verses = loadSurprises();
+      const duas = loadDuas();
+
+      startDateInput.value = cfg.startDate;
+      modeSelect.value = cfg.mode;
+      passwordInput.value = cfg.password;
+      versesArea.value = verses.join("\n");
+      duasArea.value = duas.join("\n");
+      updateVersesStatus();
+      updateDuasStatus();
+    }
+
+    function updateVersesStatus() {
+      const lines = versesArea.value.split("\n");
+      const count = lines.filter((l) => l.trim().length > 0).length;
+      versesStatus.textContent = count + " lignes non vides (sur 30 recommandées).";
+    }
+
+    function updateDuasStatus() {
+      const lines = duasArea.value.split("\n");
+      const count = lines.filter((l) => l.trim().length > 0).length;
+      duasStatus.textContent = count + " lignes non vides (sur 30 recommandées).";
+    }
+
+    versesArea.addEventListener("input", updateVersesStatus);
+    duasArea.addEventListener("input", updateDuasStatus);
+
+    resetVersesBtn.addEventListener("click", () => {
+      versesArea.value = DEFAULT_VERSES.join("\n");
+      updateVersesStatus();
+    });
+
+    resetDuasBtn.addEventListener("click", () => {
+      duasArea.value = DEFAULT_DUAS.join("\n");
+      updateDuasStatus();
+    });
+
+    clearOrderBtn.addEventListener("click", () => {
+      regenerateDayOrder();
+      saveStatus.textContent = "Nouvel ordre des jours généré et sauvegardé.";
+      setTimeout(() => (saveStatus.textContent = ""), 2000);
+    });
+
+    clearOpenedBtn.addEventListener("click", () => {
+      clearOpenedDays();
+      saveStatus.textContent = "Jours ouverts réinitialisés.";
+      setTimeout(() => (saveStatus.textContent = ""), 2000);
+    });
+
+    saveBtn.addEventListener("click", () => {
+      const startDate = startDateInput.value || DEFAULT_CONFIG.startDate;
+      const mode = modeSelect.value === "real" ? "real" : "test";
+      const password = passwordInput.value.trim() || DEFAULT_CONFIG.password;
+
+      const verseLines = versesArea.value
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+      const duaLines = duasArea.value
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l.length > 0);
+
+      if (verseLines.length < 30) {
+        saveStatus.textContent =
+          "Il faut au moins 30 versets (une ligne par jour). Actuellement : " + verseLines.length;
+        return;
+      }
+
+      if (duaLines.length < 30) {
+        saveStatus.textContent =
+          "Il faut au moins 30 invocations (une ligne par jour). Actuellement : " + duaLines.length;
+        return;
+      }
+
+      const verses = verseLines.slice(0, 30);
+      const duas = duaLines.slice(0, 30);
+
+      saveConfig({ startDate, mode, password });
+      saveSurprises(verses);
+      saveDuas(duas);
+
+      saveStatus.textContent = "Configuration sauvegardée avec succès.";
+      setTimeout(() => (saveStatus.textContent = ""), 2000);
+    });
+
+    init();
+  </script>
+</body>
+</html>

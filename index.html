@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendrier Ramadan 2026</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0a1a2b;
+      color: #f5dca8;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .lock-screen {
+      max-width: 400px;
+      margin: 40px auto;
+      background: #111b2c;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #f5dca8;
+    }
+
+    .lock-screen input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #f5dca8;
+      background: #0a1a2b;
+      color: #f5dca8;
+      margin-top: 10px;
+      box-sizing: border-box;
+    }
+
+    .lock-screen button {
+      margin-top: 10px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: #f5dca8;
+      color: #111b2c;
+      font-weight: bold;
+    }
+
+    .error {
+      color: #ff8a8a;
+      font-size: 0.85rem;
+      margin-top: 8px;
+      min-height: 1em;
+    }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      max-width: 700px;
+      margin: 20px auto;
+    }
+
+    .day {
+      width: 100%;
+      height: 110px;
+      perspective: 800px;
+      cursor: pointer;
+      transition: opacity 0.3s;
+    }
+
+    .day.locked {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+    }
+
+    .card.opened {
+      transform: rotateY(180deg);
+    }
+
+    .front,
+    .back {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border: 1px solid #f5dca8;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.8rem;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    .front {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .back {
+      background: #132033;
+      transform: rotateY(180deg);
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .modal-content {
+      background: #112233;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #f5dca8;
+      max-width: 500px;
+      color: #f5dca8;
+      text-align: left;
+    }
+
+    .modal-content h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .modal-label {
+      font-weight: bold;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.9;
+    }
+
+    .modal-content p {
+      margin: 4px 0;
+      font-size: 0.9rem;
+    }
+
+    .modal-content button {
+      margin-top: 12px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: #f5dca8;
+      color: #112233;
+      font-weight: bold;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      margin-top: 4px;
+    }
+
+    #countdownContainer {
+      margin-top: 30px;
+    }
+
+    #countdownText {
+      margin-top: 10px;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌙 Calendrier Ramadan 2026</h1>
+  <p class="hint">Une petite surprise coranique et une invocation chaque jour du Ramadan.</p>
+
+  <div id="lockScreen" class="lock-screen">
+    <p>Entrez le mot de passe pour accéder à votre calendrier :</p>
+    <input type="password" id="pwdInput" placeholder="Mot de passe" />
+    <button id="pwdBtn">Valider</button>
+    <div id="pwdError" class="error"></div>
+  </div>
+
+  <div id="countdownContainer" class="hidden">
+    <h2>Le Ramadan arrive bientôt 🌙</h2>
+    <p id="countdownText"></p>
+  </div>
+
+  <div id="calendarContainer" class="hidden">
+    <div class="calendar" id="calendar"></div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <h3 id="modalTitle"></h3>
+      <p class="modal-label">Verset du jour</p>
+      <p id="modalVerse"></p>
+      <p class="modal-label" id="duaLabel">Invocation du jour</p>
+      <p id="modalDua"></p>
+      <button onclick="closeModal()">Fermer</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_VERSES = [
+      "Ô vous qui avez cru ! On vous a prescrit le jeûne afin que vous atteigniez la piété. (2:183)",
+      "Le Coran fut descendu durant la nuit d’Al-Qadr. (97:1)",
+      "Le mois de Ramadan au cours duquel le Coran a été révélé comme guide pour les gens. (2:185)",
+      "Invoquez-Moi, Je vous répondrai. (40:60)",
+      "Allah est avec les endurants. (2:153)",
+      "Et faites du bien. Allah aime les bienfaisants. (2:195)",
+      "Rivalisez donc dans les bonnes œuvres. (2:148)",
+      "Et quiconque place sa confiance en Allah, Il lui suffit. (65:3)",
+      "En vérité, c’est dans le rappel d’Allah que les cœurs trouvent la tranquillité. (13:28)",
+      "Votre Seigneur est le Détenteur du pardon et de la miséricorde. (6:147)",
+      "Ma miséricorde embrasse toute chose. (7:156)",
+      "Allah n’impose à aucune âme une charge supérieure à ce qu’elle peut supporter. (2:286)",
+      "Et quand Mes serviteurs t’interrogent sur Moi… Je suis tout proche. (2:186)",
+      "Quiconque fait le bien fût-ce du poids d’un atome le verra. (99:7)",
+      "Par l’aube ! Et par les dix nuits… (89:1–2)",
+      "Nous l’avons certes fait descendre pendant une nuit bénie. (44:3)",
+      "Patiente d’une belle patience. (70:5)",
+      "Allah aime ceux qui se repentent. (2:222)",
+      "Et recherchez l’aide dans la patience et la prière. (2:45)",
+      "Et quiconque fait le bien… Allah est Reconnaissant et Savant. (4:147)",
+      "Celui qui purifie son âme aura certes réussi. (91:9)",
+      "Et repentez-vous tous devant Allah, ô croyants, afin que vous réussissiez. (24:31)",
+      "Et quiconque craint Allah, Il lui facilite ses affaires. (65:4)",
+      "Comptez sur Allah, et Allah vous suffira. (33:3)",
+      "Ô toi, âme apaisée… retourne vers ton Seigneur satisfaite et agréée. (89:27–28)",
+      "Allah veut pour vous la facilité, Il ne veut pas la difficulté pour vous. (2:185)",
+      "Celui qui fait un bien, Nous lui en donnerons davantage. (42:23)",
+      "Et rappelle ! car le rappel profite aux croyants. (51:55)",
+      "Certes, avec la difficulté est une facilité. (94:6)",
+      "Et place ta confiance en Allah. (3:159)"
+    ];
+
+    const DEFAULT_DUAS = [
+      "Ô Allah, accepte notre jeûne et nos prières.",
+      "Ô Allah, fais-nous goûter à la douceur de la foi en ce mois béni.",
+      "Ô Allah, éloigne-nous du péché et rapproche-nous de Ta miséricorde.",
+      "Seigneur, pardonne-nous, à nos parents et à toute la communauté.",
+      "Ô Allah, facilite-nous le jeûne et l’adoration en ce Ramadan.",
+      "Ô Allah, illumine nos cœurs par le Coran.",
+      "Ô Allah, accorde-nous une intention sincère et des actions acceptées.",
+      "Seigneur, accorde-nous la patience et la reconnaissance.",
+      "Ô Allah, apaise nos cœurs par Ton rappel.",
+      "Seigneur, fais de ce Ramadan un tournant dans notre vie.",
+      "Ô Allah, couvre-nous de Ta miséricorde en ce mois béni.",
+      "Ô Allah, ne nous laisse pas repartir de ce mois sans être pardonnés.",
+      "Seigneur, rapproche-nous de ceux qui Te sont proches.",
+      "Ô Allah, éloigne-nous de l’ostentation et de l’orgueil.",
+      "Seigneur, accepte chacune de nos invocations, même celles que nous oublions.",
+      "Ô Allah, accorde-nous la nuit du destin et fais-nous en profiter.",
+      "Seigneur, donne-nous une langue dans Ton rappel et un cœur humble.",
+      "Ô Allah, purifie nos cœurs de la rancune et de la haine.",
+      "Seigneur, aide-nous à multiplier les bonnes œuvres en ce mois.",
+      "Ô Allah, rends le Coran notre compagnon dans cette vie et dans la tombe.",
+      "Seigneur, accorde-nous une fin de vie sur la foi et la sincérité.",
+      "Ô Allah, protège notre foyer et mets-y la baraka.",
+      "Seigneur, exauce les invocations de ceux qui sont éprouvés.",
+      "Ô Allah, fais de nous des gens du Coran.",
+      "Seigneur, accorde-nous un Ramadan meilleur que tous les précédents.",
+      "Ô Allah, pardonne nos manquements dans ce mois béni.",
+      "Seigneur, agrée nos prières, nos invocations et nos œuvres.",
+      "Ô Allah, enseigne-nous ce qui nous est utile et rends-le profitable.",
+      "Seigneur, ouvre pour nous les portes de Ta miséricorde.",
+      "Ô Allah, fais que ce Ramadan laisse une trace de lumière dans notre vie."
+    ];
+
+    const DEFAULT_CONFIG = {
+      startDate: "2026-02-18", // à adapter côté admin
+      mode: "test",            // "test" ou "real"
+      password: "ramadan2026"
+    };
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem("ramadanConfig");
+        if (!raw) return { ...DEFAULT_CONFIG };
+        const parsed = JSON.parse(raw);
+        return {
+          startDate: parsed.startDate || DEFAULT_CONFIG.startDate,
+          mode: parsed.mode === "real" ? "real" : "test",
+          password: parsed.password || DEFAULT_CONFIG.password
+        };
+      } catch (e) {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function loadSurprises() {
+      try {
+        const raw = localStorage.getItem("surprises");
+        if (!raw) return [...DEFAULT_VERSES];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 30) return parsed;
+        return [...DEFAULT_VERSES];
+      } catch (e) {
+        return [...DEFAULT_VERSES];
+      }
+    }
+
+    function loadDuas() {
+      try {
+        const raw = localStorage.getItem("duas");
+        if (!raw) return [...DEFAULT_DUAS];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 30) return parsed;
+        return [...DEFAULT_DUAS];
+      } catch (e) {
+        return [...DEFAULT_DUAS];
+      }
+    }
+
+    function loadDayOrder() {
+      try {
+        const raw = localStorage.getItem("dayOrder");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 30) return parsed;
+        }
+      } catch (e) {}
+      const arr = [];
+      for (let i = 1; i <= 30; i++) arr.push(i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      localStorage.setItem("dayOrder", JSON.stringify(arr));
+      return arr;
+    }
+
+    function loadOpenedDays() {
+      try {
+        const raw = localStorage.getItem("openedDays");
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.map(Number);
+        return [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveOpenedDays(list) {
+      localStorage.setItem("openedDays", JSON.stringify(list));
+    }
+
+    const config = loadConfig();
+    const surprises = loadSurprises();
+    const duas = loadDuas();
+    const dayOrder = loadDayOrder();
+    let openedDays = loadOpenedDays();
+
+    const calendarEl = document.getElementById("calendar");
+    const lockScreen = document.getElementById("lockScreen");
+    const calendarContainer = document.getElementById("calendarContainer");
+    const countdownContainer = document.getElementById("countdownContainer");
+    const countdownText = document.getElementById("countdownText");
+    const pwdInput = document.getElementById("pwdInput");
+    const pwdBtn = document.getElementById("pwdBtn");
+    const pwdError = document.getElementById("pwdError");
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalVerse = document.getElementById("modalVerse");
+    const modalDua = document.getElementById("modalDua");
+    const duaLabel = document.getElementById("duaLabel");
+
+    let countdownInterval = null;
+
+    function getCurrentDayNumber() {
+      if (config.mode === "test") {
+        return 30;
+      }
+      const today = new Date();
+      const start = new Date(config.startDate + "T00:00:00");
+      const diffTime = today - start;
+      const oneDay = 1000 * 60 * 60 * 24;
+      const diffDays = Math.floor(diffTime / oneDay) + 1;
+      if (diffDays < 0) return 0;
+      if (diffDays > 30) return 30;
+      return diffDays;
+    }
+
+    function buildCalendar() {
+      calendarEl.innerHTML = "";
+      for (const day of dayOrder) {
+        const cell = document.createElement("div");
+        cell.className = "day";
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.day = String(day);
+
+        const front = document.createElement("div");
+        front.className = "front";
+        front.textContent = "Jour " + day;
+
+        const back = document.createElement("div");
+        back.className = "back";
+        back.textContent = surprises[day - 1] || "";
+
+        card.appendChild(front);
+        card.appendChild(back);
+        cell.appendChild(card);
+
+        cell.addEventListener("click", () => openDay(day));
+
+        calendarEl.appendChild(cell);
+      }
+      updateCardsState();
+    }
+
+    function updateCardsState() {
+      const currentDay = getCurrentDayNumber();
+      document.querySelectorAll(".card").forEach((card) => {
+        const d = parseInt(card.dataset.day, 10);
+        const dayCell = card.parentElement;
+
+        if (openedDays.includes(d)) {
+          card.classList.add("opened");
+        } else {
+          card.classList.remove("opened");
+        }
+
+        if (d > currentDay) {
+          dayCell.classList.add("locked");
+        } else {
+          dayCell.classList.remove("locked");
+        }
+      });
+    }
+
+    function openDay(day) {
+      const currentDay = getCurrentDayNumber();
+      if (day > currentDay) {
+        alert("Ce jour n’est pas encore disponible. Patience 🌙");
+        return;
+      }
+
+      if (!openedDays.includes(day)) {
+        openedDays.push(day);
+        openedDays.sort((a, b) => a - b);
+        saveOpenedDays(openedDays);
+      }
+
+      updateCardsState();
+
+      modalTitle.textContent = "Jour " + day + " – Ramadan 2026";
+      modalVerse.textContent = surprises[day - 1] || "";
+
+      const dua = duas[day - 1] || "";
+      if (dua.trim().length > 0) {
+        duaLabel.style.display = "block";
+        modalDua.style.display = "block";
+        modalDua.textContent = dua;
+      } else {
+        duaLabel.style.display = "none";
+        modalDua.style.display = "none";
+      }
+
+      modal.style.display = "flex";
+    }
+
+    function closeModal() {
+      modal.style.display = "none";
+    }
+
+    window.closeModal = closeModal;
+
+    function showCountdown() {
+      countdownContainer.classList.remove("hidden");
+      calendarContainer.classList.add("hidden");
+      updateCountdownText();
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = setInterval(updateCountdownText, 60000);
+    }
+
+    function updateCountdownText() {
+      const now = new Date();
+      const start = new Date(config.startDate + "T00:00:00");
+      const diff = start - now;
+
+      if (diff <= 0) {
+        countdownText.textContent =
+          "Le Ramadan a commencé 🌙. Recharge la page pour ouvrir ton calendrier.";
+        if (countdownInterval) clearInterval(countdownInterval);
+        return;
+      }
+
+      const totalMinutes = Math.floor(diff / (1000 * 60));
+      const days = Math.floor(totalMinutes / (60 * 24));
+      const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+      const minutes = totalMinutes % 60;
+
+      countdownText.textContent =
+        "Plus que " +
+        days +
+        " jour(s), " +
+        hours +
+        " heure(s) et " +
+        minutes +
+        " minute(s) avant le début du Ramadan, in chaa Allah.";
+    }
+
+    pwdBtn.addEventListener("click", () => {
+      const val = pwdInput.value.trim();
+      if (val === config.password) {
+        pwdError.textContent = "";
+        lockScreen.classList.add("hidden");
+
+        const today = new Date();
+        const start = new Date(config.startDate + "T00:00:00");
+
+        if (config.mode === "real" && today < start) {
+          showCountdown();
+        } else {
+          countdownContainer.classList.add("hidden");
+          calendarContainer.classList.remove("hidden");
+          buildCalendar();
+        }
+      } else {
+        pwdError.textContent = "Mot de passe incorrect.";
+      }
+    });
+
+    pwdInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        pwdBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
